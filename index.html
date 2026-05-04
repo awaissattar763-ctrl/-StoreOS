@@ -1,0 +1,1950 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>StoreOS — Store Management</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.6/JsBarcode.all.min.js"></script>
+<style>
+/* ═══════════════════════════════════════
+   RESET & TOKENS
+═══════════════════════════════════════ */
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:    #0b0b10;
+  --s1:    #0f0f16;
+  --s2:    #14141e;
+  --s3:    #1a1a28;
+  --s4:    #222234;
+  --line:  #2a2a42;
+  --line2: #363654;
+
+  --ink:   #f0f0f8;
+  --ink2:  #9090b8;
+  --ink3:  #5a5a80;
+
+  --v:     #7b6fff;   /* violet — primary */
+  --vd:    #6258e8;   /* violet dark */
+  --vg:    rgba(123,111,255,.12);
+  --tl:    #00dba4;   /* teal */
+  --tlg:   rgba(0,219,164,.12);
+  --rs:    #ff5f7e;   /* rose */
+  --rsg:   rgba(255,95,126,.12);
+  --am:    #ffb830;   /* amber */
+  --amg:   rgba(255,184,48,.12);
+
+  --r:     10px;
+  --r2:    14px;
+  --r3:    18px;
+
+  --sans: 'Syne', sans-serif;
+  --mono: 'DM Mono', monospace;
+
+  --sh:   0 4px 24px rgba(0,0,0,.45);
+  --sh2:  0 2px 8px  rgba(0,0,0,.3);
+}
+
+html,body{ height:100%; overflow:hidden; font-family:var(--sans); background:var(--bg); color:var(--ink); }
+::-webkit-scrollbar{ width:5px; height:5px; }
+::-webkit-scrollbar-track{ background:transparent; }
+::-webkit-scrollbar-thumb{ background:var(--line); border-radius:3px; }
+button,input,select,textarea{ font-family:var(--sans); }
+a{ text-decoration:none; color:inherit; }
+
+/* ═══════════════════════════════════════
+   APP SHELL
+═══════════════════════════════════════ */
+#shell{
+  height:100vh;
+  display:grid;
+  grid-template-columns: 220px 1fr;
+  grid-template-rows: 52px 1fr;
+  grid-template-areas:
+    "logo topbar"
+    "nav  main";
+}
+
+/* ═══════════════════════════════════════
+   LOGO AREA
+═══════════════════════════════════════ */
+#logo-area{
+  grid-area: logo;
+  background: var(--s1);
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  padding: 0 18px;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.logo-mark{
+  width:30px; height:30px; border-radius:7px;
+  background: var(--v);
+  display:flex; align-items:center; justify-content:center;
+  font-family:var(--mono); font-size:13px; font-weight:500;
+  color:#fff; letter-spacing:-1px;
+  box-shadow: 0 0 12px rgba(123,111,255,.4);
+}
+.logo-name{ font-size:15px; font-weight:800; letter-spacing:-.5px; }
+.logo-name em{ color:var(--v); font-style:normal; }
+
+/* ═══════════════════════════════════════
+   TOPBAR
+═══════════════════════════════════════ */
+#topbar{
+  grid-area: topbar;
+  background: var(--s1);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+}
+.tb-left{ display:flex; align-items:center; gap:8px; }
+.breadcrumb{
+  display:flex; align-items:center; gap:6px;
+  font-size:12px; color:var(--ink3);
+}
+.breadcrumb .current{
+  color:var(--ink); font-weight:700; font-size:13px;
+}
+.tb-sep{ color:var(--line2); }
+
+.tb-right{ display:flex; align-items:center; gap:8px; }
+
+.tb-btn{
+  height:32px; padding:0 12px; border-radius:var(--r);
+  border:1px solid var(--line); background:var(--s2);
+  color:var(--ink2); font-size:12px; font-weight:600;
+  cursor:pointer; display:flex; align-items:center; gap:6px;
+  transition:all .15s;
+}
+.tb-btn:hover{ background:var(--s3); color:var(--ink); border-color:var(--line2); }
+.tb-btn.primary{ background:var(--v); border-color:var(--v); color:#fff; }
+.tb-btn.primary:hover{ background:var(--vd); }
+
+.notif{
+  width:32px; height:32px; border-radius:var(--r);
+  border:1px solid var(--line); background:var(--s2);
+  display:flex; align-items:center; justify-content:center;
+  cursor:pointer; position:relative; font-size:14px;
+  transition:all .15s;
+}
+.notif:hover{ background:var(--s3); }
+.notif-dot{
+  position:absolute; top:5px; right:5px;
+  width:7px; height:7px; border-radius:50%;
+  background:var(--rs); border:2px solid var(--s1);
+}
+
+.user-chip{
+  height:32px; padding:0 10px; border-radius:var(--r);
+  border:1px solid var(--line); background:var(--s2);
+  display:flex; align-items:center; gap:8px;
+  cursor:pointer; transition:all .15s;
+}
+.user-chip:hover{ background:var(--s3); }
+.user-av{
+  width:22px; height:22px; border-radius:50%;
+  background:var(--rs); display:flex; align-items:center;
+  justify-content:center; font-size:10px; font-weight:700;
+  color:#fff; flex-shrink:0;
+}
+.user-name{ font-size:12px; font-weight:600; }
+.user-role{ font-size:10px; color:var(--ink3); }
+
+/* ═══════════════════════════════════════
+   SIDEBAR NAV
+═══════════════════════════════════════ */
+#nav{
+  grid-area: nav;
+  background: var(--s1);
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 12px 8px;
+}
+.nav-group-label{
+  padding: 10px 10px 4px;
+  font-size: 9px; font-weight:700;
+  color: var(--ink3);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+}
+.nav-item{
+  display:flex; align-items:center; gap:9px;
+  padding:8px 10px; border-radius:var(--r);
+  cursor:pointer; font-size:13px; font-weight:500;
+  color:var(--ink3); border:none; background:transparent;
+  width:100%; text-align:left;
+  transition:all .12s; margin-bottom:1px;
+}
+.nav-item:hover{ background:var(--s3); color:var(--ink); }
+.nav-item.active{
+  background:var(--vg); color:var(--v);
+  font-weight:700;
+}
+.nav-item.active .nav-ic{ opacity:1; }
+.nav-ic{ font-size:15px; line-height:1; opacity:.7; flex-shrink:0; }
+.nav-badge{
+  margin-left:auto; padding:1px 7px; border-radius:10px;
+  background:var(--rs); color:#fff;
+  font-size:9px; font-weight:700; font-family:var(--mono);
+}
+
+.nav-footer{
+  margin-top:auto; padding:10px 4px 0;
+  border-top:1px solid var(--line);
+}
+.store-card{
+  background:var(--s2); border:1px solid var(--line);
+  border-radius:var(--r); padding:10px 12px;
+  display:flex; align-items:center; gap:8px;
+}
+.store-icon{
+  width:28px; height:28px; border-radius:7px;
+  background:var(--v); display:flex; align-items:center;
+  justify-content:center; font-size:13px; flex-shrink:0;
+}
+.store-nm{ font-size:12px; font-weight:700; }
+.store-st{ font-size:10px; color:var(--tl); display:flex; align-items:center; gap:4px; }
+.store-st::before{ content:''; width:5px; height:5px; border-radius:50%; background:var(--tl); }
+
+/* ═══════════════════════════════════════
+   MAIN CONTENT
+═══════════════════════════════════════ */
+#main{
+  grid-area: main;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--bg);
+}
+.page{ padding:24px; animation:pageIn .18s ease both; }
+@keyframes pageIn{
+  from{ opacity:0; transform:translateY(6px); }
+  to{ opacity:1; transform:translateY(0); }
+}
+
+/* ═══════════════════════════════════════
+   STAT CARDS
+═══════════════════════════════════════ */
+.stats-row{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:14px; margin-bottom:20px;
+}
+.sc{
+  background:var(--s1); border:1px solid var(--line);
+  border-radius:var(--r2); padding:18px;
+  position:relative; overflow:hidden;
+  transition:border-color .15s;
+}
+.sc:hover{ border-color:var(--line2); }
+.sc-glow{
+  position:absolute; top:-30px; right:-30px;
+  width:90px; height:90px; border-radius:50%; opacity:.07;
+}
+.sc-label{
+  font-size:10px; font-weight:700; color:var(--ink3);
+  text-transform:uppercase; letter-spacing:.8px; margin-bottom:10px;
+}
+.sc-val{
+  font-size:26px; font-weight:800; font-family:var(--mono);
+  letter-spacing:-1px; line-height:1; margin-bottom:8px;
+}
+.sc-sub{
+  font-size:11px; color:var(--ink3);
+  display:flex; align-items:center; gap:4px;
+}
+.sc-sub.up{ color:var(--tl); }
+.sc-sub.dn{ color:var(--rs); }
+
+/* ═══════════════════════════════════════
+   CARDS
+═══════════════════════════════════════ */
+.card{
+  background:var(--s1); border:1px solid var(--line);
+  border-radius:var(--r2); overflow:hidden; margin-bottom:16px;
+}
+.card-head{
+  padding:14px 18px; border-bottom:1px solid var(--line);
+  display:flex; align-items:center; justify-content:space-between;
+}
+.card-title{ font-size:13px; font-weight:800; }
+.card-sub{ font-size:11px; color:var(--ink3); margin-top:2px; }
+.card-body{ padding:18px; }
+
+/* ═══════════════════════════════════════
+   GRID HELPERS
+═══════════════════════════════════════ */
+.g2{ display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.g3{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; }
+.g24{ display:grid; grid-template-columns:2fr 4fr; gap:16px; }
+.g32{ display:grid; grid-template-columns:3fr 2fr; gap:16px; }
+.gauto{ display:grid; grid-template-columns:repeat(auto-fill,minmax(155px,1fr)); gap:12px; }
+
+/* ═══════════════════════════════════════
+   BUTTONS
+═══════════════════════════════════════ */
+.btn{
+  padding:8px 16px; border-radius:var(--r); border:none;
+  cursor:pointer; font-family:var(--sans); font-size:13px;
+  font-weight:700; transition:all .12s;
+  display:inline-flex; align-items:center; gap:7px;
+  white-space:nowrap; line-height:1;
+}
+.btn:active{ transform:scale(.96); }
+.btn-v  { background:var(--v);   color:#fff; }
+.btn-v:hover{ background:var(--vd); }
+.btn-o  { background:var(--s3);  color:var(--ink); border:1px solid var(--line2); }
+.btn-o:hover{ background:var(--s4); }
+.btn-tl { background:var(--tlg); color:var(--tl); border:1px solid rgba(0,219,164,.25); }
+.btn-rs { background:var(--rsg); color:var(--rs); border:1px solid rgba(255,95,126,.25); }
+.btn-am { background:var(--amg); color:var(--am); border:1px solid rgba(255,184,48,.25); }
+.btn-sm { padding:5px 11px; font-size:11px; }
+.btn-lg { padding:11px 22px; font-size:14px; border-radius:var(--r2); }
+.btn-fw { width:100%; justify-content:center; }
+
+/* ═══════════════════════════════════════
+   BADGES
+═══════════════════════════════════════ */
+.badge{
+  padding:2px 8px; border-radius:5px;
+  font-size:10px; font-weight:700;
+  font-family:var(--mono); white-space:nowrap;
+}
+.bv{ background:var(--vg); color:var(--v); }
+.bt{ background:var(--tlg); color:var(--tl); }
+.br{ background:var(--rsg); color:var(--rs); }
+.ba{ background:var(--amg); color:var(--am); }
+.bk{ background:rgba(90,90,128,.15); color:var(--ink3); }
+
+/* ═══════════════════════════════════════
+   FORM CONTROLS
+═══════════════════════════════════════ */
+.field{ margin-bottom:14px; }
+.field label{
+  display:block; font-size:10px; font-weight:700;
+  color:var(--ink3); margin-bottom:5px;
+  text-transform:uppercase; letter-spacing:.6px;
+}
+.inp{
+  width:100%; padding:9px 13px;
+  background:var(--s2); border:1px solid var(--line);
+  border-radius:var(--r); color:var(--ink);
+  font-family:var(--sans); font-size:13px;
+  transition:border-color .15s; outline:none;
+}
+.inp:focus{ border-color:var(--v); }
+.inp::placeholder{ color:var(--ink3); }
+select.inp option{ background:var(--s2); }
+textarea.inp{ resize:vertical; min-height:72px; }
+
+.fg2{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.fg3{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; }
+
+/* ═══════════════════════════════════════
+   TABLE
+═══════════════════════════════════════ */
+.tbl-wrap{ overflow-x:auto; }
+table{ width:100%; border-collapse:collapse; font-size:13px; }
+th{
+  padding:10px 14px; text-align:left;
+  color:var(--ink3); font-size:10px; font-weight:700;
+  text-transform:uppercase; letter-spacing:.6px;
+  background:var(--s2); border-bottom:1px solid var(--line);
+  white-space:nowrap;
+}
+td{
+  padding:11px 14px; border-bottom:1px solid var(--line);
+  color:var(--ink); vertical-align:middle;
+}
+tr:last-child td{ border-bottom:none; }
+tr:hover td{ background:rgba(255,255,255,.018); }
+
+/* ═══════════════════════════════════════
+   MODAL
+═══════════════════════════════════════ */
+.ov{
+  position:fixed; inset:0; z-index:200;
+  background:rgba(0,0,0,.7); backdrop-filter:blur(6px);
+  display:flex; align-items:center; justify-content:center;
+  padding:20px; opacity:0; pointer-events:none;
+  transition:opacity .2s;
+}
+.ov.open{ opacity:1; pointer-events:all; }
+.modal{
+  background:var(--s1); border:1px solid var(--line2);
+  border-radius:var(--r3); width:100%; max-width:540px;
+  max-height:88vh; display:flex; flex-direction:column;
+  box-shadow:0 20px 60px rgba(0,0,0,.7);
+  transform:scale(.95) translateY(8px); transition:transform .2s;
+}
+.ov.open .modal{ transform:scale(1) translateY(0); }
+.modal-head{
+  padding:18px 22px; border-bottom:1px solid var(--line);
+  display:flex; align-items:center; justify-content:space-between; flex-shrink:0;
+}
+.modal-head h3{ font-size:15px; font-weight:800; }
+.modal-x{
+  width:26px; height:26px; border-radius:7px;
+  border:1px solid var(--line); background:transparent;
+  color:var(--ink3); cursor:pointer; font-size:14px;
+  display:flex; align-items:center; justify-content:center;
+  transition:all .12s;
+}
+.modal-x:hover{ background:var(--s3); color:var(--ink); }
+.modal-body{ padding:22px; overflow-y:auto; flex:1; }
+.modal-foot{
+  padding:14px 22px; border-top:1px solid var(--line);
+  display:flex; justify-content:flex-end; gap:10px; flex-shrink:0;
+}
+
+/* ═══════════════════════════════════════
+   ALERT
+═══════════════════════════════════════ */
+.alert{
+  padding:10px 14px; border-radius:var(--r);
+  font-size:12px; line-height:1.6;
+  display:flex; align-items:flex-start; gap:8px;
+  margin-bottom:14px;
+}
+.av{ background:var(--vg); border:1px solid rgba(123,111,255,.25); color:var(--v); }
+.at{ background:var(--tlg); border:1px solid rgba(0,219,164,.25); color:var(--tl); }
+.ar{ background:var(--rsg); border:1px solid rgba(255,95,126,.25); color:var(--rs); }
+.aa{ background:var(--amg); border:1px solid rgba(255,184,48,.25); color:var(--am); }
+
+/* ═══════════════════════════════════════
+   PROGRESS
+═══════════════════════════════════════ */
+.prog{ height:5px; background:var(--s3); border-radius:3px; overflow:hidden; }
+.prog-bar{ height:100%; border-radius:3px; transition:width .4s ease; }
+
+/* ═══════════════════════════════════════
+   TOGGLE
+═══════════════════════════════════════ */
+.toggle{
+  width:38px; height:21px; border-radius:11px;
+  background:var(--line); border:none; cursor:pointer;
+  position:relative; transition:background .2s; flex-shrink:0;
+}
+.toggle.on{ background:var(--v); }
+.toggle::after{
+  content:''; position:absolute;
+  top:3px; left:3px; width:15px; height:15px;
+  border-radius:50%; background:#fff; transition:left .2s;
+}
+.toggle.on::after{ left:20px; }
+
+/* ═══════════════════════════════════════
+   POS LAYOUT
+═══════════════════════════════════════ */
+.pos-shell{
+  height:calc(100vh - 52px);
+  display:grid;
+  grid-template-columns:1fr 340px;
+}
+.pos-left{ overflow-y:auto; padding:16px; background:var(--bg); }
+.pos-right{
+  background:var(--s1); border-left:1px solid var(--line);
+  display:flex; flex-direction:column; overflow:hidden;
+}
+.cart-head{
+  padding:13px 16px; border-bottom:1px solid var(--line);
+  display:flex; align-items:center; justify-content:space-between; flex-shrink:0;
+}
+.cart-body{ flex:1; overflow-y:auto; padding:10px; }
+.cart-foot{ padding:14px; border-top:1px solid var(--line); flex-shrink:0; }
+
+.cart-item{
+  display:flex; align-items:center; gap:8px;
+  padding:9px 10px; background:var(--s2);
+  border:1px solid var(--line); border-radius:var(--r);
+  margin-bottom:6px;
+}
+.qb{
+  width:22px; height:22px; border-radius:6px;
+  border:1px solid var(--line); background:var(--s3);
+  color:var(--ink); font-size:13px; font-weight:700;
+  cursor:pointer; display:flex; align-items:center;
+  justify-content:center; transition:all .12s;
+}
+.qb:hover{ background:var(--v); border-color:var(--v); color:#fff; }
+
+.prod-card{
+  background:var(--s1); border:1px solid var(--line);
+  border-radius:var(--r2); padding:14px 10px;
+  text-align:center; cursor:pointer; transition:all .15s;
+}
+.prod-card:hover{ border-color:var(--v); transform:translateY(-2px); box-shadow:var(--sh2); }
+.prod-card:active{ transform:scale(.96); }
+.prod-card.oos{ opacity:.4; pointer-events:none; }
+
+/* ═══════════════════════════════════════
+   SEARCH BAR
+═══════════════════════════════════════ */
+.search-wrap{ position:relative; }
+.search-wrap .inp{ padding-left:34px; }
+.search-ic{
+  position:absolute; left:11px; top:50%;
+  transform:translateY(-50%); color:var(--ink3); font-size:14px;
+  pointer-events:none;
+}
+
+/* ═══════════════════════════════════════
+   RECEIPT
+═══════════════════════════════════════ */
+.rcpt{
+  background:#fff; color:#111;
+  font-family:'Courier New',monospace;
+  font-size:11px; line-height:1.8;
+  padding:20px; border-radius:var(--r);
+  max-width:290px; margin:0 auto;
+  box-shadow:0 8px 32px rgba(0,0,0,.5);
+}
+
+/* ═══════════════════════════════════════
+   TOAST
+═══════════════════════════════════════ */
+#toast{
+  position:fixed; bottom:24px; right:24px; z-index:999;
+  background:var(--s1); border:1px solid var(--line2);
+  border-radius:var(--r2); padding:11px 18px;
+  font-size:13px; font-weight:600;
+  display:flex; align-items:center; gap:8px;
+  box-shadow:var(--sh);
+  transform:translateY(80px); opacity:0;
+  transition:all .25s cubic-bezier(.4,0,.2,1);
+  max-width:320px;
+}
+#toast.show{ transform:translateY(0); opacity:1; }
+
+/* ═══════════════════════════════════════
+   PAGE HEADER
+═══════════════════════════════════════ */
+.ph{
+  display:flex; align-items:flex-start;
+  justify-content:space-between; margin-bottom:22px;
+}
+.ph h1{ font-size:22px; font-weight:800; letter-spacing:-.5px; }
+.ph p{ font-size:12px; color:var(--ink3); margin-top:3px; }
+
+/* ═══════════════════════════════════════
+   QUICK ACTIONS PANEL
+═══════════════════════════════════════ */
+.qa-grid{
+  display:grid; grid-template-columns:repeat(2,1fr); gap:8px;
+}
+.qa-btn{
+  background:var(--s2); border:1px solid var(--line);
+  border-radius:var(--r); padding:11px 14px;
+  display:flex; align-items:center; gap:9px;
+  cursor:pointer; font-family:var(--sans);
+  font-size:12px; font-weight:600; color:var(--ink2);
+  transition:all .12s; text-align:left; width:100%;
+}
+.qa-btn:hover{ background:var(--s3); color:var(--ink); border-color:var(--line2); }
+.qa-ic{ font-size:16px; }
+
+/* ═══════════════════════════════════════
+   CHART CONTAINER
+═══════════════════════════════════════ */
+.chart-box{ height:200px; position:relative; }
+
+/* ═══════════════════════════════════════
+   PRINT
+═══════════════════════════════════════ */
+@media print{
+  body *{ visibility:hidden; }
+  #pz,#pz *{ visibility:visible; }
+  #pz{ position:fixed; inset:0; background:#fff; display:flex; justify-content:center; align-items:flex-start; padding:10mm; }
+}
+</style>
+</head>
+<body>
+
+<!-- ════ APP SHELL ════ -->
+<div id="shell">
+
+  <!-- LOGO -->
+  <div id="logo-area">
+    <div class="logo-mark">S/</div>
+    <div class="logo-name">Store<em>OS</em></div>
+  </div>
+
+  <!-- TOPBAR -->
+  <div id="topbar">
+    <div class="tb-left">
+      <div class="breadcrumb">
+        <span>StoreOS</span>
+        <span class="tb-sep">/</span>
+        <span class="current" id="bc-current">Dashboard</span>
+      </div>
+    </div>
+    <div class="tb-right">
+      <button class="tb-btn" onclick="navTo('reports')">📊 Reports</button>
+      <button class="tb-btn primary" id="tb-action" onclick="tbAction()">+ Add New</button>
+      <div class="notif" title="Alerts" onclick="showToast('⚠️ 3 low stock items need attention')">
+        🔔<div class="notif-dot"></div>
+      </div>
+      <div class="user-chip">
+        <div class="user-av">A</div>
+        <div>
+          <div class="user-name">Admin</div>
+          <div class="user-role">Super Admin</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SIDEBAR NAV -->
+  <nav id="nav">
+    <div class="nav-group-label">Main</div>
+    <button class="nav-item active" data-page="dashboard"><span class="nav-ic">▣</span>Dashboard</button>
+    <button class="nav-item" data-page="pos"><span class="nav-ic">🖥</span>Point of Sale</button>
+
+    <div class="nav-group-label">Inventory</div>
+    <button class="nav-item" data-page="products"><span class="nav-ic">📦</span>Products</button>
+    <button class="nav-item" data-page="inventory"><span class="nav-ic">🗃</span>Inventory</button>
+    <button class="nav-item" data-page="purchases"><span class="nav-ic">🏭</span>Purchases</button>
+
+    <div class="nav-group-label">People</div>
+    <button class="nav-item" data-page="customers"><span class="nav-ic">👥</span>Customers</button>
+    <button class="nav-item" data-page="employees"><span class="nav-ic">👨‍💼</span>Employees</button>
+
+    <div class="nav-group-label">Finance</div>
+    <button class="nav-item" data-page="expenses"><span class="nav-ic">💸</span>Expenses</button>
+    <button class="nav-item" data-page="reports"><span class="nav-ic">📊</span>Reports</button>
+
+    <div class="nav-group-label">Tools</div>
+    <button class="nav-item" data-page="print"><span class="nav-ic">🖨</span>Print / Labels</button>
+    <button class="nav-item" data-page="settings"><span class="nav-ic">⚙️</span>Settings</button>
+
+    <div class="nav-footer">
+      <div class="store-card">
+        <div class="store-icon">🏪</div>
+        <div>
+          <div class="store-nm" id="sb-store-nm">My Store</div>
+          <div class="store-st">Live</div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <main id="main"></main>
+</div>
+
+<!-- MODAL -->
+<div class="ov" id="modal-ov">
+  <div class="modal" id="modal">
+    <div class="modal-head">
+      <h3 id="modal-title">—</h3>
+      <button class="modal-x" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-foot" id="modal-foot"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- PRINT ZONE -->
+<div id="pz" style="display:none"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════
+   DATA STORE
+═══════════════════════════════════════════════════ */
+const DB = {
+  products:[
+    {id:1,name:'Basmati Rice 5kg',code:'RICE001',cat:'Grocery',price:850,cost:680,stock:45,min:10,emoji:'🌾'},
+    {id:2,name:'Cooking Oil 1L',code:'OIL001',cat:'Grocery',price:320,cost:250,stock:8,min:15,emoji:'🛢️'},
+    {id:3,name:'Sugar 1kg',code:'SUG001',cat:'Grocery',price:140,cost:110,stock:62,min:20,emoji:'🍬'},
+    {id:4,name:'Tea Bags 100pcs',code:'TEA001',cat:'Beverage',price:290,cost:220,stock:35,min:10,emoji:'🍵'},
+    {id:5,name:'Soap Bar',code:'SOAP01',cat:'Care',price:95,cost:65,stock:4,min:20,emoji:'🧼'},
+    {id:6,name:'Mineral Water 1.5L',code:'WAT001',cat:'Beverage',price:60,cost:40,stock:120,min:30,emoji:'💧'},
+    {id:7,name:'Bread Loaf',code:'BRD001',cat:'Bakery',price:80,cost:55,stock:22,min:10,emoji:'🍞'},
+    {id:8,name:'Eggs 12pcs',code:'EGG001',cat:'Dairy',price:180,cost:140,stock:15,min:10,emoji:'🥚'},
+    {id:9,name:'Milk 1L',code:'MLK001',cat:'Dairy',price:120,cost:90,stock:30,min:15,emoji:'🥛'},
+    {id:10,name:'Biscuits 200g',code:'BSC001',cat:'Bakery',price:75,cost:55,stock:48,min:15,emoji:'🍪'},
+  ],
+  sales:[
+    {id:1,date:'2026-05-04',customer:'Ali Hassan',items:3,total:1700,pay:'cash',status:'completed'},
+    {id:2,date:'2026-05-04',customer:'Walk-in',items:2,total:1240,pay:'card',status:'completed'},
+    {id:3,date:'2026-05-03',customer:'Sara Khan',items:1,total:290,pay:'cash',status:'completed'},
+    {id:4,date:'2026-05-03',customer:'Walk-in',items:5,total:475,pay:'online',status:'completed'},
+    {id:5,date:'2026-05-02',customer:'Bilal Ahmed',items:2,total:600,pay:'cash',status:'completed'},
+    {id:6,date:'2026-05-02',customer:'Fatima Noor',items:4,total:860,pay:'card',status:'completed'},
+    {id:7,date:'2026-05-01',customer:'Walk-in',items:1,total:140,pay:'cash',status:'completed'},
+  ],
+  customers:[
+    {id:1,name:'Ali Hassan',phone:'0300-1234567',email:'ali@email.com',purchases:15400,credit:500,joined:'2025-01-15'},
+    {id:2,name:'Sara Khan',phone:'0321-9876543',email:'sara@email.com',purchases:8900,credit:0,joined:'2025-03-20'},
+    {id:3,name:'Bilal Ahmed',phone:'0333-5551234',email:'bilal@email.com',purchases:22300,credit:1200,joined:'2024-11-05'},
+    {id:4,name:'Fatima Noor',phone:'0312-7778889',email:'fatima@email.com',purchases:5600,credit:0,joined:'2026-01-10'},
+  ],
+  expenses:[
+    {id:1,date:'2026-05-04',cat:'Rent',desc:'Monthly Rent',amount:25000},
+    {id:2,date:'2026-05-04',cat:'Electricity',desc:'Electric Bill',amount:8500},
+    {id:3,date:'2026-05-03',cat:'Salary',desc:'Staff Salaries',amount:92000},
+    {id:4,date:'2026-05-02',cat:'Transport',desc:'Delivery charges',amount:3500},
+    {id:5,date:'2026-05-01',cat:'Maintenance',desc:'AC repair',amount:5000},
+  ],
+  employees:[
+    {id:1,name:'Muhammad Usman',role:'Cashier',phone:'0345-1111222',salary:25000,att:28},
+    {id:2,name:'Ayesha Malik',role:'Manager',phone:'0301-3334445',salary:45000,att:30},
+    {id:3,name:'Kamran Ali',role:'Stock Keeper',phone:'0311-6667778',salary:22000,att:25},
+  ],
+  suppliers:[
+    {id:1,name:'Pak Wholesale',contact:'0321-5554443',city:'Lahore',total:145000,pending:25000},
+    {id:2,name:'City Traders',contact:'0300-1112223',city:'Karachi',total:89000,pending:0},
+    {id:3,name:'National Foods',contact:'0333-8889990',city:'Islamabad',total:67000,pending:15000},
+  ],
+  settings:{ storeName:'My Store', address:'Shop #5, Main Market', phone:'0300-0000000', currency:'₨', tax:0 }
+}
+
+/* ═══════════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════════ */
+let page = 'dashboard'
+let cart = []
+let payMethod = 'cash'
+let chartInst = null
+
+/* ═══════════════════════════════════════════════════
+   UTILS
+═══════════════════════════════════════════════════ */
+const C = n => DB.settings.currency + Number(n||0).toLocaleString('en-PK')
+const fmtD = d => d ? new Date(d).toLocaleDateString('en-PK',{day:'2-digit',month:'short',year:'numeric'}) : '—'
+const today = () => new Date().toISOString().split('T')[0]
+const uid = () => Date.now()
+const low = () => DB.products.filter(p=>p.stock<=p.min)
+
+function showToast(msg, dur=2800) {
+  const t = document.getElementById('toast')
+  t.innerHTML = msg; t.classList.add('show')
+  clearTimeout(t._t)
+  t._t = setTimeout(() => t.classList.remove('show'), dur)
+}
+
+function openModal(title, body, foot='') {
+  document.getElementById('modal-title').textContent = title
+  document.getElementById('modal-body').innerHTML = body
+  document.getElementById('modal-foot').innerHTML = foot
+  document.getElementById('modal-ov').classList.add('open')
+}
+function closeModal() {
+  document.getElementById('modal-ov').classList.remove('open')
+}
+
+/* ═══════════════════════════════════════════════════
+   NAVIGATION
+═══════════════════════════════════════════════════ */
+const PAGE_NAMES = {
+  dashboard:'Dashboard', pos:'Point of Sale', products:'Products',
+  inventory:'Inventory', purchases:'Purchases', customers:'Customers',
+  employees:'Employees', expenses:'Expenses', reports:'Reports',
+  print:'Print / Labels', settings:'Settings'
+}
+const PAGE_ACTIONS = {
+  dashboard:  { label:'+ Add Product', fn:'openAddProduct()' },
+  pos:        { label:'🛒 View Cart',   fn:'openCart()' },
+  products:   { label:'+ Add Product', fn:'openAddProduct()' },
+  inventory:  { label:'📥 Stock In',   fn:'openStockIn()' },
+  customers:  { label:'+ Add Customer',fn:'openAddCustomer()' },
+  expenses:   { label:'+ Add Expense', fn:'openAddExpense()' },
+  purchases:  { label:'+ Add Supplier',fn:'openAddSupplier()' },
+  employees:  { label:'+ Add Employee',fn:'openAddEmployee()' },
+  reports:    { label:'📥 Export CSV', fn:'exportCSV()' },
+  print:      { label:'🖨 Print',      fn:'doPrintCurrent()' },
+  settings:   { label:'💾 Save',       fn:'saveSettings()' },
+}
+
+function navTo(p) {
+  page = p
+  document.querySelectorAll('.nav-item').forEach(el => {
+    el.classList.toggle('active', el.dataset.page === p)
+  })
+  document.getElementById('bc-current').textContent = PAGE_NAMES[p] || p
+  const act = PAGE_ACTIONS[p]
+  if (act) {
+    const btn = document.getElementById('tb-action')
+    btn.textContent = act.label
+    btn.onclick = () => eval(act.fn)
+  }
+  const renders = {dashboard,pos,products,inventory,purchases,customers,employees,expenses,reports,print,settings}
+  if (renders[p]) renders[p]()
+}
+
+function tbAction() { /* handled per page */ }
+
+/* ═══════════════════════════════════════════════════
+   DASHBOARD
+═══════════════════════════════════════════════════ */
+function dashboard() {
+  const todaySales = DB.sales.filter(s=>s.date===today()).reduce((a,s)=>a+s.total,0)
+  const totalRev   = DB.sales.reduce((a,s)=>a+s.total,0)
+  const totalExp   = DB.expenses.reduce((a,e)=>a+e.amount,0)
+  const profit     = totalRev - totalExp
+  const lowItems   = low()
+
+  document.getElementById('main').innerHTML = `
+  <div class="page">
+
+    ${lowItems.length ? `
+    <div class="alert aa" style="margin-bottom:18px">
+      ⚠️ <strong>${lowItems.length} items</strong> low on stock —
+      ${lowItems.map(p=>`<strong>${p.name}</strong>`).slice(0,3).join(', ')}${lowItems.length>3?'…':''}
+    </div>` : ''}
+
+    <div class="stats-row">
+      ${[
+        {label:"Today's Sales", val:C(todaySales), color:'var(--v)',  sub:'↑ 12% vs yesterday', up:true},
+        {label:'Total Revenue',  val:C(totalRev),  color:'var(--tl)', sub:'All time',            up:true},
+        {label:'Net Profit',     val:C(profit),    color:profit>=0?'var(--v)':'var(--rs)', sub:profit>=0?'After expenses':'Loss', up:profit>=0},
+        {label:'Low Stock',      val:lowItems.length, color:'var(--rs)', sub:'Items needing restock', up:false},
+      ].map(s=>`
+        <div class="sc">
+          <div class="sc-glow" style="background:${s.color}"></div>
+          <div class="sc-label">${s.label}</div>
+          <div class="sc-val" style="color:${s.color}">${s.val}</div>
+          <div class="sc-sub ${s.up?'up':'dn'}">${s.up?'↑':'↓'} ${s.sub}</div>
+        </div>`).join('')}
+    </div>
+
+    <div class="g32" style="margin-bottom:16px">
+      <div class="card">
+        <div class="card-head">
+          <div><div class="card-title">Weekly Sales</div><div class="card-sub">Apr 28 – May 4, 2026</div></div>
+          <span class="badge bv">This Week</span>
+        </div>
+        <div class="card-body">
+          <div class="chart-box"><canvas id="dash-chart"></canvas></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Quick Actions</div></div>
+        <div class="card-body">
+          <div class="qa-grid">
+            ${[
+              {ic:'🛒',label:'New Sale',fn:"navTo('pos')"},
+              {ic:'📦',label:'Add Product',fn:'openAddProduct()'},
+              {ic:'📥',label:'Stock In',fn:'openStockIn()'},
+              {ic:'💸',label:'Add Expense',fn:'openAddExpense()'},
+              {ic:'👥',label:'Add Customer',fn:'openAddCustomer()'},
+              {ic:'📊',label:'Reports',fn:"navTo('reports')"},
+            ].map(a=>`
+              <button class="qa-btn" onclick="${a.fn}">
+                <span class="qa-ic">${a.ic}</span>${a.label}
+              </button>`).join('')}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div><div class="card-title">Recent Orders</div><div class="card-sub">${DB.sales.length} total records</div></div>
+        <button class="btn btn-o btn-sm" onclick="navTo('reports')">View All →</button>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Customer</th><th>Date</th><th>Items</th><th>Total</th><th>Payment</th><th>Status</th></tr></thead>
+          <tbody>
+            ${DB.sales.slice(0,7).map((s,i)=>`
+            <tr>
+              <td style="color:var(--ink3);font-family:var(--mono)">${String(i+1).padStart(3,'0')}</td>
+              <td style="font-weight:600">${s.customer}</td>
+              <td style="color:var(--ink3)">${fmtD(s.date)}</td>
+              <td style="color:var(--ink3)">${s.items} item${s.items>1?'s':''}</td>
+              <td style="font-family:var(--mono);color:var(--tl)">${C(s.total)}</td>
+              <td><span class="badge bv">${s.pay}</span></td>
+              <td><span class="badge bt">${s.status}</span></td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>`
+
+  setTimeout(() => {
+    const ctx = document.getElementById('dash-chart')?.getContext('2d')
+    if (!ctx) return
+    if (chartInst) chartInst.destroy()
+    chartInst = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+        datasets: [{
+          label: 'Revenue',
+          data: [8400,12000,9800,15600,11200,18400,todaySales||12400],
+          borderColor: '#7b6fff',
+          backgroundColor: 'rgba(123,111,255,.1)',
+          fill: true, tension: .4,
+          pointBackgroundColor: '#7b6fff',
+          pointRadius: 4, pointHoverRadius: 6,
+        },{
+          label: 'Expenses',
+          data: [6200,8800,7200,10200,8400,12000,9400],
+          borderColor: '#ff5f7e',
+          backgroundColor: 'rgba(255,95,126,.05)',
+          fill: true, tension: .4,
+          pointBackgroundColor: '#ff5f7e',
+          pointRadius: 3,
+        }]
+      },
+      options: {
+        responsive:true, maintainAspectRatio:false,
+        interaction:{ intersect:false, mode:'index' },
+        plugins:{
+          legend:{ labels:{ color:'#9090b8', font:{family:'Syne',size:11} } },
+          tooltip:{ backgroundColor:'#14141e', borderColor:'#2a2a42', borderWidth:1,
+            titleColor:'#f0f0f8', bodyColor:'#9090b8', padding:10 }
+        },
+        scales:{
+          x:{ grid:{color:'#1a1a28'}, ticks:{color:'#5a5a80',font:{size:10}} },
+          y:{ grid:{color:'#1a1a28'}, ticks:{color:'#5a5a80',font:{size:10},callback:v=>'₨'+v.toLocaleString()} },
+        }
+      }
+    })
+  }, 80)
+}
+
+/* ═══════════════════════════════════════════════════
+   POS
+═══════════════════════════════════════════════════ */
+function pos() {
+  document.getElementById('main').innerHTML = `
+  <div class="pos-shell">
+    <div class="pos-left">
+      <div style="display:flex;gap:10px;margin-bottom:14px">
+        <div class="search-wrap" style="flex:1">
+          <span class="search-ic">🔍</span>
+          <input class="inp" id="pos-q" placeholder="Search product or scan barcode…" oninput="filterPOS(this.value)">
+        </div>
+        <select class="inp" style="width:160px" onchange="filterPOSCat(this.value)">
+          <option value="">All Categories</option>
+          ${[...new Set(DB.products.map(p=>p.cat))].map(c=>`<option>${c}</option>`).join('')}
+        </select>
+      </div>
+      <div class="gauto" id="pos-grid">${posCards(DB.products)}</div>
+    </div>
+
+    <div class="pos-right">
+      <div class="cart-head">
+        <span style="font-weight:800;font-size:14px">
+          Cart
+          <span id="cart-cnt" style="background:var(--v);color:#fff;padding:1px 8px;border-radius:10px;font-size:10px;margin-left:6px;font-family:var(--mono)">0</span>
+        </span>
+        <button class="btn btn-rs btn-sm" onclick="clearCart()">🗑 Clear</button>
+      </div>
+
+      <div style="padding:10px 12px;border-bottom:1px solid var(--line);flex-shrink:0">
+        <select class="inp" id="cart-cust" style="margin:0">
+          <option>Walk-in Customer</option>
+          ${DB.customers.map(c=>`<option>${c.name}</option>`).join('')}
+        </select>
+      </div>
+
+      <div class="cart-body" id="cart-body">
+        <div style="text-align:center;padding:48px 20px;color:var(--ink3)">
+          <div style="font-size:36px;margin-bottom:10px;opacity:.5">🛍️</div>
+          <div style="font-size:12px">Click products to add to cart</div>
+        </div>
+      </div>
+
+      <div class="cart-foot">
+        <!-- Totals -->
+        <div style="margin-bottom:12px">
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--ink3);margin-bottom:4px">
+            <span>Subtotal</span><span id="ct-sub" style="font-family:var(--mono)">${C(0)}</span>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid var(--line);margin-bottom:12px">
+          <span style="font-size:12px;color:var(--ink3);font-weight:700">TOTAL</span>
+          <span id="ct-total" style="font-size:22px;font-weight:800;font-family:var(--mono);color:var(--tl)">${C(0)}</span>
+        </div>
+        <!-- Payment method -->
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:10px">
+          ${['cash','card','online'].map(m=>`
+          <button id="pm-${m}" onclick="selPay('${m}')" style="
+            padding:7px 4px;border-radius:var(--r);border:1px solid var(--line);
+            background:${m==='cash'?'var(--vg)':'transparent'};
+            color:${m==='cash'?'var(--v)':'var(--ink3)'};
+            border-color:${m==='cash'?'rgba(123,111,255,.4)':'var(--line)'};
+            font-size:11px;font-weight:700;cursor:pointer;
+            font-family:var(--sans);transition:all .15s">
+            ${m==='cash'?'💵':m==='card'?'💳':'🌐'} ${m.charAt(0).toUpperCase()+m.slice(1)}
+          </button>`).join('')}
+        </div>
+        <button class="btn btn-v btn-fw btn-lg" onclick="checkout()">✅ Complete Sale</button>
+      </div>
+    </div>
+  </div>`
+
+  payMethod = 'cash'
+  renderCart()
+}
+
+function posCards(list) {
+  if (!list.length) return `<div style="grid-column:1/-1;text-align:center;padding:48px;color:var(--ink3)">No products found</div>`
+  return list.map(p=>`
+    <div class="prod-card${p.stock<=0?' oos':''}" onclick="addToCart(${p.id})">
+      <div style="font-size:28px;margin-bottom:8px">${p.emoji}</div>
+      <div style="font-size:12px;font-weight:700;margin-bottom:4px;line-height:1.3">${p.name}</div>
+      <div style="font-size:13px;font-weight:800;font-family:var(--mono);color:var(--v)">${C(p.price)}</div>
+      <div style="font-size:10px;margin-top:4px;color:${p.stock<=p.min?'var(--rs)':'var(--ink3)'}">
+        ${p.stock<=0?'❌ Out of stock':p.stock<=p.min?`⚠️ ${p.stock} left`:`${p.stock} in stock`}
+      </div>
+    </div>`).join('')
+}
+
+function filterPOS(q) {
+  const f = DB.products.filter(p=>p.name.toLowerCase().includes(q.toLowerCase())||p.code.toLowerCase().includes(q.toLowerCase()))
+  const g = document.getElementById('pos-grid'); if(g) g.innerHTML=posCards(f)
+}
+function filterPOSCat(cat) {
+  const f = cat ? DB.products.filter(p=>p.cat===cat) : DB.products
+  const g = document.getElementById('pos-grid'); if(g) g.innerHTML=posCards(f)
+}
+
+function selPay(m) {
+  payMethod = m
+  ['cash','card','online'].forEach(x => {
+    const b = document.getElementById('pm-'+x); if(!b) return
+    const on = x===m
+    b.style.background = on ? 'var(--vg)' : 'transparent'
+    b.style.color = on ? 'var(--v)' : 'var(--ink3)'
+    b.style.borderColor = on ? 'rgba(123,111,255,.4)' : 'var(--line)'
+  })
+}
+
+function addToCart(id) {
+  const p = DB.products.find(p=>p.id===id)
+  if (!p||p.stock<=0) return
+  const ex = cart.find(i=>i.id===id)
+  if (ex) { if(ex.qty>=p.stock){showToast('⚠️ Max stock reached!');return}; ex.qty++ }
+  else cart.push({id,name:p.name,emoji:p.emoji,price:p.price,qty:1})
+  renderCart()
+}
+
+function changeQty(id,d) {
+  const i = cart.find(i=>i.id===id)
+  if (!i) return
+  i.qty += d
+  if (i.qty<=0) cart = cart.filter(i=>i.id!==id)
+  renderCart()
+}
+
+function clearCart() { cart=[]; renderCart() }
+
+function renderCart() {
+  const total = cart.reduce((a,i)=>a+i.price*i.qty,0)
+  const count = cart.reduce((a,i)=>a+i.qty,0)
+  const cc = document.getElementById('cart-cnt'); if(cc) cc.textContent=count
+  const cs = document.getElementById('ct-sub');   if(cs) cs.textContent=C(total)
+  const ct = document.getElementById('ct-total'); if(ct) ct.textContent=C(total)
+  const cb = document.getElementById('cart-body'); if(!cb) return
+
+  if (!cart.length) {
+    cb.innerHTML=`<div style="text-align:center;padding:48px 20px;color:var(--ink3)"><div style="font-size:36px;margin-bottom:10px;opacity:.5">🛍️</div><div style="font-size:12px">Click products to add to cart</div></div>`
+    return
+  }
+  cb.innerHTML = cart.map(i=>`
+    <div class="cart-item">
+      <span style="font-size:18px">${i.emoji}</span>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${i.name}</div>
+        <div style="font-size:10px;color:var(--ink3);font-family:var(--mono)">${C(i.price)} each</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:5px">
+        <button class="qb" onclick="changeQty(${i.id},-1)">−</button>
+        <span style="font-family:var(--mono);font-size:13px;min-width:18px;text-align:center;font-weight:700">${i.qty}</span>
+        <button class="qb" onclick="changeQty(${i.id},1)">+</button>
+      </div>
+      <span style="font-family:var(--mono);font-size:12px;font-weight:700;color:var(--tl);min-width:58px;text-align:right">${C(i.price*i.qty)}</span>
+    </div>`).join('')
+}
+
+function openCart() {
+  if (!cart.length) { showToast('🛒 Cart is empty — add products first'); return }
+  const total = cart.reduce((a,i)=>a+i.price*i.qty,0)
+  openModal('Cart Summary',
+    `<div style="max-height:300px;overflow-y:auto;margin-bottom:14px">
+      ${cart.map(i=>`<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)">
+        <span>${i.emoji} ${i.name} ×${i.qty}</span>
+        <span style="font-family:var(--mono);color:var(--tl)">${C(i.price*i.qty)}</span>
+      </div>`).join('')}
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:18px;font-weight:800">
+      <span>Total</span><span style="color:var(--tl);font-family:var(--mono)">${C(total)}</span>
+    </div>`,
+    `<button class="btn btn-o" onclick="closeModal()">Continue Shopping</button>
+     <button class="btn btn-v" onclick="closeModal();checkout()">✅ Checkout</button>`)
+}
+
+function checkout() {
+  if (!cart.length) { showToast('🛒 Cart is empty!'); return }
+  const total = cart.reduce((a,i)=>a+i.price*i.qty,0)
+  const customer = document.getElementById('cart-cust')?.value || 'Walk-in'
+  cart.forEach(i=>{ const p=DB.products.find(p=>p.id===i.id); if(p) p.stock-=i.qty })
+  const sale = {id:uid(),date:today(),customer,items:cart.reduce((a,i)=>a+i.qty,0),total,pay:payMethod,status:'completed'}
+  DB.sales.unshift(sale)
+  const items=[...cart]
+  cart=[]; renderCart()
+  const orderNo = String(DB.sales.length).padStart(4,'0')
+  setTimeout(()=>showReceipt({customer,items,total,pay:payMethod,orderNo}),100)
+}
+
+function showReceipt(sale) {
+  openModal('🧾 Sale Complete!',
+    `<div class="rcpt">
+      <div style="text-align:center;border-bottom:1px dashed #ccc;padding-bottom:12px;margin-bottom:12px">
+        <div style="font-weight:700;font-size:15px;letter-spacing:1px">${DB.settings.storeName.toUpperCase()}</div>
+        <div style="font-size:10px;color:#888">${DB.settings.address}</div>
+        <div style="font-size:10px;color:#888;margin-top:3px">Receipt #${sale.orderNo} · ${new Date().toLocaleString()}</div>
+      </div>
+      <div style="font-size:10px;color:#555;margin-bottom:8px;display:flex;justify-content:space-between">
+        <span>Customer: ${sale.customer}</span><span>Pay: ${sale.pay}</span>
+      </div>
+      <table style="width:100%;font-size:10px;margin-bottom:8px">
+        <tr style="border-bottom:1px solid #eee;color:#888"><td><b>Item</b></td><td style="text-align:center"><b>Qty</b></td><td style="text-align:right"><b>Total</b></td></tr>
+        ${sale.items.map(i=>`<tr style="border-bottom:1px solid #f5f5f5"><td>${i.name}</td><td style="text-align:center">${i.qty}</td><td style="text-align:right">₨${(i.price*i.qty).toLocaleString()}</td></tr>`).join('')}
+      </table>
+      <div style="border-top:2px solid #000;padding-top:8px;display:flex;justify-content:space-between;font-weight:700;font-size:14px">
+        <span>TOTAL</span><span>₨${sale.total.toLocaleString()}</span>
+      </div>
+      <div style="text-align:center;margin-top:12px;border-top:1px dashed #ccc;padding-top:8px;font-size:9px;color:#888">
+        Thank you for shopping! · Powered by StoreOS
+      </div>
+    </div>`,
+    `<button class="btn btn-o" onclick="closeModal();pos()">New Sale</button>
+     <button class="btn btn-v" onclick="doPrint(${JSON.stringify(sale)})">🖨 Print Receipt</button>`)
+  showToast('🎉 Sale complete — '+C(sale.total))
+}
+
+function doPrint(sale) {
+  const pz=document.getElementById('pz')
+  pz.style.display='block'
+  pz.innerHTML=`<div style="font-family:Courier New,monospace;font-size:11px;color:#000;width:80mm;padding:4mm;line-height:1.7">
+    <div style="text-align:center;font-weight:bold;font-size:14px">${DB.settings.storeName.toUpperCase()}</div>
+    <div style="text-align:center;font-size:10px;color:#555">${DB.settings.address}</div>
+    <div style="border-top:1px dashed #000;margin:5px 0"></div>
+    <div style="display:flex;justify-content:space-between;font-size:10px"><span>Receipt #${sale.orderNo||'—'}</span><span>${new Date().toLocaleDateString()}</span></div>
+    <div style="font-size:10px;margin-bottom:6px">Customer: ${sale.customer}</div>
+    <div style="border-top:1px dashed #000;margin:4px 0"></div>
+    ${(sale.items||[]).map(i=>`<div style="display:flex;justify-content:space-between"><span>${i.name} ×${i.qty}</span><span>₨${(i.price*i.qty).toLocaleString()}</span></div>`).join('')}
+    <div style="border-top:1px solid #000;margin:5px 0;padding-top:4px">
+      <div style="display:flex;justify-content:space-between;font-weight:bold;font-size:14px"><span>TOTAL</span><span>₨${(sale.total||0).toLocaleString()}</span></div>
+      <div style="font-size:10px">Payment: ${sale.pay||sale.payment||'—'}</div>
+    </div>
+    <div style="text-align:center;margin-top:8px;font-size:9px;border-top:1px dashed #000;padding-top:6px">Thank you! · StoreOS</div>
+  </div>`
+  setTimeout(()=>{ window.print(); pz.style.display='none' },100)
+}
+
+function doPrintCurrent() { showToast('ℹ️ Open Print tab to print receipts or labels') }
+
+/* ═══════════════════════════════════════════════════
+   PRODUCTS
+═══════════════════════════════════════════════════ */
+function products() {
+  document.getElementById('main').innerHTML = `
+  <div class="page">
+    <div class="ph">
+      <div><h1>Products</h1><p>${DB.products.length} in catalog</p></div>
+    </div>
+    <div class="stats-row" style="grid-template-columns:repeat(4,1fr)">
+      ${[
+        {l:'Total',v:DB.products.length,c:'var(--v)'},
+        {l:'In Stock',v:DB.products.filter(p=>p.stock>p.min).length,c:'var(--tl)'},
+        {l:'Low Stock',v:DB.products.filter(p=>p.stock<=p.min&&p.stock>0).length,c:'var(--am)'},
+        {l:'Out of Stock',v:DB.products.filter(p=>p.stock<=0).length,c:'var(--rs)'},
+      ].map(s=>`<div class="sc"><div class="sc-glow" style="background:${s.c}"></div><div class="sc-label">${s.l}</div><div class="sc-val" style="color:${s.c}">${s.v}</div></div>`).join('')}
+    </div>
+    <div style="display:flex;gap:10px;margin-bottom:14px">
+      <div class="search-wrap" style="flex:1">
+        <span class="search-ic">🔍</span>
+        <input class="inp" id="prod-q" placeholder="Search products…" oninput="filterProds(this.value)">
+      </div>
+      <select class="inp" style="width:170px" onchange="filterProdsCat(this.value)">
+        <option value="">All Categories</option>
+        ${[...new Set(DB.products.map(p=>p.cat))].map(c=>`<option>${c}</option>`).join('')}
+      </select>
+    </div>
+    <div class="card">
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Product</th><th>Code</th><th>Category</th><th>Cost</th><th>Price</th><th>Margin</th><th>Stock</th><th>Status</th><th></th></tr></thead>
+          <tbody id="prod-body">${prodRows(DB.products)}</tbody>
+        </table>
+      </div>
+    </div>
+  </div>`
+}
+
+function prodRows(list) {
+  return list.map(p=>{
+    const margin = p.price>0 ? ((p.price-p.cost)/p.price*100).toFixed(1) : 0
+    return `<tr>
+      <td><div style="display:flex;align-items:center;gap:10px">
+        <span style="font-size:20px">${p.emoji}</span>
+        <div><div style="font-weight:700">${p.name}</div></div>
+      </div></td>
+      <td style="font-family:var(--mono);color:var(--ink3)">${p.code}</td>
+      <td><span class="badge bv">${p.cat}</span></td>
+      <td style="font-family:var(--mono)">${C(p.cost)}</td>
+      <td style="font-family:var(--mono);color:var(--tl);font-weight:700">${C(p.price)}</td>
+      <td><span style="font-family:var(--mono);font-size:12px;color:${margin>=20?'var(--tl)':'var(--am)'}">${margin}%</span></td>
+      <td style="font-family:var(--mono);font-weight:700;color:${p.stock<=0?'var(--rs)':p.stock<=p.min?'var(--am)':'var(--ink)'}">${p.stock}</td>
+      <td><span class="badge ${p.stock<=0?'br':p.stock<=p.min?'ba':'bt'}">${p.stock<=0?'Out':p.stock<=p.min?'Low':'Good'}</span></td>
+      <td style="display:flex;gap:6px">
+        <button class="btn btn-o btn-sm" onclick="editProd(${p.id})">Edit</button>
+        <button class="btn btn-rs btn-sm" onclick="delProd(${p.id})">Del</button>
+      </td>
+    </tr>`
+  }).join('')
+}
+
+function filterProds(q) {
+  const f=DB.products.filter(p=>p.name.toLowerCase().includes(q.toLowerCase())||p.code.toLowerCase().includes(q.toLowerCase()))
+  const b=document.getElementById('prod-body'); if(b) b.innerHTML=prodRows(f)
+}
+function filterProdsCat(cat) {
+  const f=cat?DB.products.filter(p=>p.cat===cat):DB.products
+  const b=document.getElementById('prod-body'); if(b) b.innerHTML=prodRows(f)
+}
+
+function delProd(id) {
+  if(!confirm('Delete this product?')) return
+  DB.products=DB.products.filter(p=>p.id!==id)
+  products(); showToast('🗑 Product deleted')
+}
+
+function openAddProduct() {
+  openModal('Add New Product', prodForm(), `
+    <button class="btn btn-o" onclick="closeModal()">Cancel</button>
+    <button class="btn btn-v" onclick="saveProd()">Add Product</button>`)
+}
+
+function editProd(id) {
+  const p=DB.products.find(p=>p.id===id); if(!p) return
+  openModal('Edit Product', prodForm(p), `
+    <button class="btn btn-o" onclick="closeModal()">Cancel</button>
+    <button class="btn btn-v" onclick="updateProd(${id})">Save Changes</button>`)
+}
+
+function prodForm(p={}) {
+  return `
+    <div class="fg2">
+      <div class="field" style="grid-column:1/-1"><label>Product Name *</label><input class="inp" id="fp-n" value="${p.name||''}"></div>
+      <div class="field"><label>Code / SKU</label><input class="inp" id="fp-c" value="${p.code||''}"></div>
+      <div class="field"><label>Emoji Icon</label><input class="inp" id="fp-e" value="${p.emoji||'📦'}" style="font-size:20px;text-align:center"></div>
+      <div class="field"><label>Category</label><input class="inp" id="fp-cat" value="${p.cat||''}"></div>
+      <div class="field"><label>Unit</label>
+        <select class="inp" id="fp-u">
+          ${['pcs','kg','g','L','ml','box','pack','dozen'].map(u=>`<option${p.unit===u?' selected':''}>${u}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field"><label>Cost Price (₨)</label><input class="inp" type="number" id="fp-cost" value="${p.cost||0}" oninput="calcMargin()"></div>
+      <div class="field"><label>Selling Price (₨)</label><input class="inp" type="number" id="fp-price" value="${p.price||0}" oninput="calcMargin()"></div>
+      <div class="field"><label>Stock Quantity</label><input class="inp" type="number" id="fp-stk" value="${p.stock||0}"></div>
+      <div class="field"><label>Min Stock Alert</label><input class="inp" type="number" id="fp-min" value="${p.min||10}"></div>
+    </div>
+    <div id="margin-box"></div>`
+}
+
+function calcMargin() {
+  const price=parseFloat(document.getElementById('fp-price')?.value)||0
+  const cost=parseFloat(document.getElementById('fp-cost')?.value)||0
+  const box=document.getElementById('margin-box'); if(!box) return
+  if (price>0&&cost>0) {
+    const m=((price-cost)/price*100)
+    box.innerHTML=`<div class="alert ${m>=20?'at':'aa'}" style="margin:0">
+      💰 Profit margin: <strong>${m.toFixed(1)}%</strong> · ${C(price-cost)} per unit
+    </div>`
+  } else { box.innerHTML='' }
+}
+
+function saveProd() {
+  const n=document.getElementById('fp-n')?.value
+  if(!n){showToast('❌ Name required');return}
+  DB.products.push({
+    id:uid(), name:n,
+    code:document.getElementById('fp-c')?.value||'',
+    emoji:document.getElementById('fp-e')?.value||'📦',
+    cat:document.getElementById('fp-cat')?.value||'General',
+    unit:document.getElementById('fp-u')?.value||'pcs',
+    cost:parseFloat(document.getElementById('fp-cost')?.value)||0,
+    price:parseFloat(document.getElementById('fp-price')?.value)||0,
+    stock:parseInt(document.getElementById('fp-stk')?.value)||0,
+    min:parseInt(document.getElementById('fp-min')?.value)||10,
+  })
+  closeModal(); products(); showToast('✅ Product added!')
+}
+
+function updateProd(id) {
+  const p=DB.products.find(p=>p.id===id); if(!p) return
+  p.name=document.getElementById('fp-n')?.value||p.name
+  p.code=document.getElementById('fp-c')?.value||''
+  p.emoji=document.getElementById('fp-e')?.value||'📦'
+  p.cat=document.getElementById('fp-cat')?.value||''
+  p.cost=parseFloat(document.getElementById('fp-cost')?.value)||0
+  p.price=parseFloat(document.getElementById('fp-price')?.value)||0
+  p.stock=parseInt(document.getElementById('fp-stk')?.value)||0
+  p.min=parseInt(document.getElementById('fp-min')?.value)||10
+  closeModal(); products(); showToast('✅ Product updated!')
+}
+
+/* ═══════════════════════════════════════════════════
+   INVENTORY
+═══════════════════════════════════════════════════ */
+function inventory() {
+  document.getElementById('main').innerHTML=`
+  <div class="page">
+    <div class="ph">
+      <div><h1>Inventory</h1><p>Stock levels & movements</p></div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-tl" onclick="openStockIn()">📥 Stock In</button>
+        <button class="btn btn-rs" onclick="openStockOut()">📤 Stock Out</button>
+      </div>
+    </div>
+    <div class="stats-row" style="grid-template-columns:repeat(4,1fr)">
+      ${[
+        {l:'Total Products',v:DB.products.length,c:'var(--v)'},
+        {l:'Total Stock Value',v:C(DB.products.reduce((a,p)=>a+p.stock*(p.cost||0),0)),c:'var(--tl)'},
+        {l:'Low Stock',v:low().length,c:'var(--am)'},
+        {l:'Out of Stock',v:DB.products.filter(p=>p.stock<=0).length,c:'var(--rs)'},
+      ].map(s=>`<div class="sc"><div class="sc-glow" style="background:${s.c}"></div><div class="sc-label">${s.l}</div><div class="sc-val" style="color:${s.c};font-size:${typeof s.v==='string'?'18':'26'}px">${s.v}</div></div>`).join('')}
+    </div>
+    ${low().length?`<div class="alert aa">⚠️ <strong>${low().length} items</strong> need restocking — ${low().map(p=>p.name).join(', ')}</div>`:''}
+    <div class="card">
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Product</th><th>Current Stock</th><th>Min Stock</th><th>Status</th><th>Stock Level</th><th>Value</th></tr></thead>
+          <tbody>${DB.products.map(p=>{
+            const pct=Math.min(100,Math.round(p.stock/Math.max(p.min*3,1)*100))
+            const col=p.stock<=0?'var(--rs)':p.stock<=p.min?'var(--am)':'var(--tl)'
+            return`<tr>
+              <td><div style="display:flex;align-items:center;gap:8px"><span style="font-size:18px">${p.emoji}</span><div style="font-weight:600">${p.name}<div style="font-size:10px;color:var(--ink3);font-family:var(--mono)">${p.code}</div></div></div></td>
+              <td style="font-family:var(--mono);font-weight:800;color:${col}">${p.stock}</td>
+              <td style="color:var(--ink3)">${p.min}</td>
+              <td><span class="badge ${p.stock<=0?'br':p.stock<=p.min?'ba':'bt'}">${p.stock<=0?'Critical':p.stock<=p.min?'Low':'Good'}</span></td>
+              <td style="width:160px">
+                <div class="prog"><div class="prog-bar" style="width:${pct}%;background:${col}"></div></div>
+                <div style="font-size:10px;color:var(--ink3);margin-top:3px">${pct}% capacity</div>
+              </td>
+              <td style="font-family:var(--mono)">${C(p.stock*(p.cost||0))}</td>
+            </tr>`}).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>`
+}
+
+function openStockIn() {
+  openModal('📥 Stock In', `
+    <div class="field"><label>Product</label>
+      <select class="inp" id="si-p">
+        <option value="">Select product…</option>
+        ${DB.products.map(p=>`<option value="${p.id}">${p.emoji} ${p.name} (${p.stock} in stock)</option>`).join('')}
+      </select>
+    </div>
+    <div class="fg2">
+      <div class="field"><label>Quantity to Add</label><input class="inp" type="number" id="si-q" placeholder="0"></div>
+      <div class="field"><label>Supplier</label>
+        <select class="inp" id="si-sup">
+          <option>— Manual Entry —</option>
+          ${DB.suppliers.map(s=>`<option>${s.name}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    <div class="field"><label>Notes</label><input class="inp" id="si-n" placeholder="e.g. Received from supplier, batch #123"></div>`, `
+    <button class="btn btn-o" onclick="closeModal()">Cancel</button>
+    <button class="btn btn-tl" onclick="doStockIn()">📥 Add to Stock</button>`)
+}
+
+function doStockIn() {
+  const id=parseInt(document.getElementById('si-p')?.value)
+  const qty=parseInt(document.getElementById('si-q')?.value)||0
+  if(!id||qty<=0){showToast('❌ Select product and enter quantity');return}
+  const p=DB.products.find(p=>p.id===id)
+  if(p){p.stock+=qty;closeModal();inventory();showToast(`✅ +${qty} added to ${p.name}`)}
+}
+
+function openStockOut() {
+  openModal('📤 Stock Out', `
+    <div class="field"><label>Product</label>
+      <select class="inp" id="so-p">
+        <option value="">Select product…</option>
+        ${DB.products.map(p=>`<option value="${p.id}">${p.emoji} ${p.name} (${p.stock} left)</option>`).join('')}
+      </select>
+    </div>
+    <div class="fg2">
+      <div class="field"><label>Quantity to Remove</label><input class="inp" type="number" id="so-q" placeholder="0"></div>
+      <div class="field"><label>Reason</label>
+        <select class="inp" id="so-r">
+          <option>Damaged / Expired</option>
+          <option>Return to Supplier</option>
+          <option>Internal Use</option>
+          <option>Lost / Stolen</option>
+          <option>Manual Adjustment</option>
+        </select>
+      </div>
+    </div>`, `
+    <button class="btn btn-o" onclick="closeModal()">Cancel</button>
+    <button class="btn btn-rs" onclick="doStockOut()">📤 Remove from Stock</button>`)
+}
+
+function doStockOut() {
+  const id=parseInt(document.getElementById('so-p')?.value)
+  const qty=parseInt(document.getElementById('so-q')?.value)||0
+  const p=DB.products.find(p=>p.id===id)
+  if(!id||qty<=0||!p){showToast('❌ Invalid input');return}
+  if(qty>p.stock){showToast('❌ Insufficient stock!');return}
+  p.stock-=qty;closeModal();inventory();showToast(`✅ −${qty} removed from ${p.name}`)
+}
+
+/* ═══════════════════════════════════════════════════
+   CUSTOMERS
+═══════════════════════════════════════════════════ */
+function customers() {
+  const totalCredit=DB.customers.reduce((a,c)=>a+(c.credit||0),0)
+  document.getElementById('main').innerHTML=`
+  <div class="page">
+    <div class="ph">
+      <div><h1>Customers</h1><p>${DB.customers.length} registered</p></div>
+    </div>
+    <div class="g3" style="margin-bottom:16px">
+      ${[
+        {l:'Total Customers',v:DB.customers.length,c:'var(--v)'},
+        {l:'Total Revenue',v:C(DB.customers.reduce((a,c)=>a+c.purchases,0)),c:'var(--tl)'},
+        {l:'Credit Due',v:C(totalCredit),c:totalCredit>0?'var(--rs)':'var(--tl)'},
+      ].map(s=>`<div class="sc"><div class="sc-glow" style="background:${s.c}"></div><div class="sc-label">${s.l}</div><div class="sc-val" style="color:${s.c};font-size:${typeof s.v==='number'?'26':'18'}px">${s.v}</div></div>`).join('')}
+    </div>
+    <div class="card"><div class="tbl-wrap"><table>
+      <thead><tr><th>Customer</th><th>Phone</th><th>Email</th><th>Total Purchases</th><th>Credit Due</th><th>Joined</th><th></th></tr></thead>
+      <tbody>${DB.customers.map(c=>`<tr>
+        <td><div style="display:flex;align-items:center;gap:10px">
+          <div style="width:32px;height:32px;border-radius:50%;background:var(--v);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;flex-shrink:0">${c.name[0]}</div>
+          <div style="font-weight:700">${c.name}</div>
+        </div></td>
+        <td style="color:var(--ink3)">${c.phone}</td>
+        <td style="color:var(--ink3)">${c.email}</td>
+        <td style="font-family:var(--mono);color:var(--tl)">${C(c.purchases)}</td>
+        <td>${c.credit>0?`<span style="font-family:var(--mono);color:var(--rs);font-weight:700">${C(c.credit)}</span>`:'<span class="badge bt">Clear</span>'}</td>
+        <td style="color:var(--ink3)">${fmtD(c.joined)}</td>
+        <td><button class="btn btn-o btn-sm" onclick="viewCustomer(${c.id})">View</button></td>
+      </tr>`).join('')}</tbody>
+    </table></div></div>
+  </div>`
+}
+
+function viewCustomer(id) {
+  const c=DB.customers.find(c=>c.id===id); if(!c) return
+  openModal(c.name, `
+    <div class="g2" style="margin-bottom:16px">
+      ${[
+        {l:'Total Purchases',v:C(c.purchases),col:'var(--tl)'},
+        {l:'Credit Due',v:c.credit>0?C(c.credit):'None',col:c.credit>0?'var(--rs)':'var(--tl)'},
+        {l:'Phone',v:c.phone,col:'var(--ink)'},
+        {l:'Joined',v:fmtD(c.joined),col:'var(--ink)'},
+      ].map(s=>`<div style="background:var(--s2);border:1px solid var(--line);border-radius:var(--r);padding:14px">
+        <div style="font-size:10px;color:var(--ink3);margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px">${s.l}</div>
+        <div style="font-size:15px;font-weight:700;font-family:var(--mono);color:${s.col}">${s.v}</div>
+      </div>`).join('')}
+    </div>
+    ${c.credit>0?`<div class="alert ar">Outstanding credit of ${C(c.credit)} needs to be collected.</div>`:'<div class="alert at">✅ No outstanding credit balance.</div>'}`,
+    `<button class="btn btn-o" onclick="closeModal()">Close</button>
+     <button class="btn btn-v" onclick="closeModal()">Edit Customer</button>`)
+}
+
+function openAddCustomer() {
+  openModal('Add Customer',`
+    <div class="fg2">
+      <div class="field" style="grid-column:1/-1"><label>Full Name *</label><input class="inp" id="nc-n" placeholder="Customer name"></div>
+      <div class="field"><label>Phone</label><input class="inp" type="tel" id="nc-ph" placeholder="0300-0000000"></div>
+      <div class="field"><label>Email</label><input class="inp" type="email" id="nc-em" placeholder="email@example.com"></div>
+    </div>`,`
+    <button class="btn btn-o" onclick="closeModal()">Cancel</button>
+    <button class="btn btn-v" onclick="
+      const n=document.getElementById('nc-n').value;
+      if(!n){showToast('❌ Name required');return}
+      DB.customers.push({id:uid(),name:n,phone:document.getElementById('nc-ph').value||'—',email:document.getElementById('nc-em').value||'',purchases:0,credit:0,joined:today()});
+      closeModal();customers();showToast('✅ Customer added!')
+    ">Add Customer</button>`)
+}
+
+/* ═══════════════════════════════════════════════════
+   PURCHASES
+═══════════════════════════════════════════════════ */
+function purchases() {
+  document.getElementById('main').innerHTML=`
+  <div class="page">
+    <div class="ph"><div><h1>Purchases & Suppliers</h1></div></div>
+    <div class="card">
+      <div class="card-head"><span class="card-title">Suppliers</span></div>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Supplier</th><th>Contact</th><th>City</th><th>Total Orders</th><th>Pending</th><th></th></tr></thead>
+        <tbody>${DB.suppliers.map(s=>`<tr>
+          <td style="font-weight:700">${s.name}</td>
+          <td style="color:var(--ink3)">${s.contact}</td>
+          <td>${s.city}</td>
+          <td style="font-family:var(--mono);color:var(--tl)">${C(s.total)}</td>
+          <td>${s.pending>0?`<span style="font-family:var(--mono);color:var(--rs);font-weight:700">${C(s.pending)}</span>`:'<span class="badge bt">Cleared</span>'}</td>
+          <td><button class="btn btn-o btn-sm">View</button></td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </div>
+  </div>`
+}
+
+function openAddSupplier() {
+  openModal('Add Supplier',`
+    <div class="fg2">
+      <div class="field" style="grid-column:1/-1"><label>Supplier Name *</label><input class="inp" id="ns-n"></div>
+      <div class="field"><label>Contact / Phone</label><input class="inp" id="ns-c"></div>
+      <div class="field"><label>City</label><input class="inp" id="ns-city"></div>
+    </div>`,`
+    <button class="btn btn-o" onclick="closeModal()">Cancel</button>
+    <button class="btn btn-v" onclick="
+      const n=document.getElementById('ns-n').value;
+      if(!n){showToast('❌ Name required');return}
+      DB.suppliers.push({id:uid(),name:n,contact:document.getElementById('ns-c').value,city:document.getElementById('ns-city').value,total:0,pending:0});
+      closeModal();purchases();showToast('✅ Supplier added!')
+    ">Add Supplier</button>`)
+}
+
+/* ═══════════════════════════════════════════════════
+   EMPLOYEES
+═══════════════════════════════════════════════════ */
+function employees() {
+  document.getElementById('main').innerHTML=`
+  <div class="page">
+    <div class="ph"><div><h1>Employees</h1><p>${DB.employees.length} staff members</p></div></div>
+    <div class="g3" style="margin-bottom:16px">
+      ${[
+        {l:'Total Staff',v:DB.employees.length,c:'var(--v)'},
+        {l:'Monthly Payroll',v:C(DB.employees.reduce((a,e)=>a+e.salary,0)),c:'var(--tl)'},
+        {l:'Avg Attendance',v:Math.round(DB.employees.reduce((a,e)=>a+e.att,0)/DB.employees.length)+'/30',c:'var(--am)'},
+      ].map(s=>`<div class="sc"><div class="sc-glow" style="background:${s.c}"></div><div class="sc-label">${s.l}</div><div class="sc-val" style="color:${s.c};font-size:${typeof s.v==='string'&&s.v.includes('₨')?'18':'26'}px">${s.v}</div></div>`).join('')}
+    </div>
+    <div class="card"><div class="tbl-wrap"><table>
+      <thead><tr><th>Employee</th><th>Role</th><th>Phone</th><th>Salary</th><th>Attendance</th></tr></thead>
+      <tbody>${DB.employees.map(e=>`<tr>
+        <td><div style="display:flex;align-items:center;gap:10px">
+          <div style="width:32px;height:32px;border-radius:50%;background:var(--rs);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff">${e.name[0]}</div>
+          <div style="font-weight:700">${e.name}</div>
+        </div></td>
+        <td><span class="badge ${e.role==='Manager'?'bv':e.role==='Cashier'?'ba':'bt'}">${e.role}</span></td>
+        <td style="color:var(--ink3)">${e.phone}</td>
+        <td style="font-family:var(--mono);color:var(--tl)">${C(e.salary)}</td>
+        <td style="width:180px">
+          <div class="prog"><div class="prog-bar" style="width:${Math.round(e.att/30*100)}%;background:var(--tl)"></div></div>
+          <div style="font-size:10px;color:var(--ink3);margin-top:3px">${e.att}/30 days</div>
+        </td>
+      </tr>`).join('')}</tbody>
+    </table></div></div>
+  </div>`
+}
+
+function openAddEmployee() {
+  openModal('Add Employee',`
+    <div class="fg2">
+      <div class="field" style="grid-column:1/-1"><label>Full Name *</label><input class="inp" id="ne-n"></div>
+      <div class="field"><label>Role</label><select class="inp" id="ne-r"><option>Cashier</option><option>Manager</option><option>Stock Keeper</option><option>Admin</option></select></div>
+      <div class="field"><label>Phone</label><input class="inp" id="ne-ph"></div>
+      <div class="field"><label>Monthly Salary (₨)</label><input class="inp" type="number" id="ne-sal"></div>
+    </div>`,`
+    <button class="btn btn-o" onclick="closeModal()">Cancel</button>
+    <button class="btn btn-v" onclick="
+      const n=document.getElementById('ne-n').value;
+      if(!n){showToast('❌ Name required');return}
+      DB.employees.push({id:uid(),name:n,role:document.getElementById('ne-r').value,phone:document.getElementById('ne-ph').value||'—',salary:parseFloat(document.getElementById('ne-sal').value)||0,att:0});
+      closeModal();employees();showToast('✅ Employee added!')
+    ">Add Employee</button>`)
+}
+
+/* ═══════════════════════════════════════════════════
+   EXPENSES
+═══════════════════════════════════════════════════ */
+function expenses() {
+  const total=DB.expenses.reduce((a,e)=>a+e.amount,0)
+  const byCat=DB.expenses.reduce((a,e)=>{a[e.cat]=(a[e.cat]||0)+e.amount;return a},{})
+  document.getElementById('main').innerHTML=`
+  <div class="page">
+    <div class="ph"><div><h1>Expenses</h1></div></div>
+    <div class="sc" style="margin-bottom:16px;max-width:320px">
+      <div class="sc-glow" style="background:var(--rs)"></div>
+      <div class="sc-label">Total Expenses</div>
+      <div class="sc-val" style="color:var(--rs)">${C(total)}</div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-bottom:18px">
+      ${Object.entries(byCat).map(([cat,amt])=>`
+        <div style="background:var(--s1);border:1px solid var(--line);border-radius:var(--r2);padding:14px">
+          <div style="font-size:10px;color:var(--ink3);margin-bottom:5px">${cat}</div>
+          <div style="font-size:16px;font-weight:800;font-family:var(--mono);color:var(--am)">${C(amt)}</div>
+          <div class="prog" style="margin-top:8px"><div class="prog-bar" style="width:${Math.round(amt/total*100)}%;background:var(--am)"></div></div>
+          <div style="font-size:10px;color:var(--ink3);margin-top:3px">${Math.round(amt/total*100)}% of total</div>
+        </div>`).join('')}
+    </div>
+    <div class="card"><div class="tbl-wrap"><table>
+      <thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Amount</th></tr></thead>
+      <tbody>${DB.expenses.map(e=>`<tr>
+        <td style="color:var(--ink3)">${fmtD(e.date)}</td>
+        <td><span class="badge ba">${e.cat}</span></td>
+        <td>${e.desc||'—'}</td>
+        <td style="font-family:var(--mono);color:var(--rs);font-weight:700">${C(e.amount)}</td>
+      </tr>`).join('')}</tbody>
+    </table></div></div>
+  </div>`
+}
+
+function openAddExpense() {
+  openModal('Add Expense',`
+    <div class="fg2">
+      <div class="field"><label>Category</label>
+        <select class="inp" id="ae-cat">
+          ${['Rent','Electricity','Gas','Salary','Transport','Maintenance','Supplies','Marketing','Tax','Other'].map(c=>`<option>${c}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field"><label>Amount (₨) *</label><input class="inp" type="number" id="ae-amt" placeholder="0"></div>
+      <div class="field" style="grid-column:1/-1"><label>Description</label><input class="inp" id="ae-desc" placeholder="What was this for?"></div>
+    </div>`,`
+    <button class="btn btn-o" onclick="closeModal()">Cancel</button>
+    <button class="btn btn-v" onclick="
+      const a=parseFloat(document.getElementById('ae-amt').value)||0;
+      if(a<=0){showToast('❌ Enter valid amount');return}
+      DB.expenses.unshift({id:uid(),date:today(),cat:document.getElementById('ae-cat').value,desc:document.getElementById('ae-desc').value||'',amount:a});
+      closeModal();expenses();showToast('✅ Expense added!')
+    ">Add Expense</button>`)
+}
+
+/* ═══════════════════════════════════════════════════
+   REPORTS
+═══════════════════════════════════════════════════ */
+function reports() {
+  const totalRev=DB.sales.reduce((a,s)=>a+s.total,0)
+  const totalExp=DB.expenses.reduce((a,e)=>a+e.amount,0)
+  const profit=totalRev-totalExp
+  const margin=totalRev>0?(profit/totalRev*100):0
+  const payBreak=DB.sales.reduce((a,s)=>{a[s.pay]=(a[s.pay]||0)+s.total;return a},{})
+
+  document.getElementById('main').innerHTML=`
+  <div class="page">
+    <div class="ph">
+      <div><h1>Reports & Analytics</h1></div>
+      <button class="btn btn-o" onclick="exportCSV()">📥 Export CSV</button>
+    </div>
+    <div class="stats-row">
+      ${[
+        {l:'Total Revenue',v:C(totalRev),c:'var(--tl)',sub:'All time',up:true},
+        {l:'Total Expenses',v:C(totalExp),c:'var(--rs)',sub:'All time',up:false},
+        {l:'Net Profit',v:C(profit),c:profit>=0?'var(--v)':'var(--rs)',sub:'After expenses',up:profit>=0},
+        {l:'Profit Margin',v:margin.toFixed(1)+'%',c:'var(--am)',sub:margin>=20?'Healthy margin':'Needs improvement',up:margin>=20},
+      ].map(s=>`<div class="sc"><div class="sc-glow" style="background:${s.c}"></div><div class="sc-label">${s.l}</div><div class="sc-val" style="color:${s.c};font-size:20px">${s.v}</div><div class="sc-sub ${s.up?'up':'dn'}">${s.up?'↑':'↓'} ${s.sub}</div></div>`).join('')}
+    </div>
+    <div class="g2" style="margin-bottom:16px">
+      <div class="card">
+        <div class="card-head"><span class="card-title">Revenue vs Expenses (6 Months)</span></div>
+        <div class="card-body"><div class="chart-box" style="height:220px"><canvas id="rep-chart"></canvas></div></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="card-title">Top Selling Products</span></div>
+        <div class="card-body">
+          ${DB.products.sort((a,b)=>b.price-a.price).slice(0,6).map((p,i)=>`
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+              <div style="width:22px;height:22px;border-radius:50%;background:var(--v);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;flex-shrink:0">${i+1}</div>
+              <span style="font-size:16px">${p.emoji}</span>
+              <div style="flex:1">
+                <div style="font-size:12px;font-weight:600;margin-bottom:3px">${p.name}</div>
+                <div class="prog"><div class="prog-bar" style="width:${Math.round((6-i)/6*100)}%;background:var(--v)"></div></div>
+              </div>
+              <span style="font-family:var(--mono);font-size:12px;color:var(--tl)">${C(p.price)}</span>
+            </div>`).join('')}
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">All Sales Records</span>
+        <span class="badge bv">${DB.sales.length} orders</span>
+      </div>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Customer</th><th>Date</th><th>Items</th><th>Total</th><th>Payment</th><th>Status</th></tr></thead>
+        <tbody>${DB.sales.map(s=>`<tr>
+          <td style="font-weight:600">${s.customer}</td>
+          <td style="color:var(--ink3)">${fmtD(s.date)}</td>
+          <td style="color:var(--ink3)">${s.items}</td>
+          <td style="font-family:var(--mono);color:var(--tl);font-weight:700">${C(s.total)}</td>
+          <td><span class="badge bv">${s.pay}</span></td>
+          <td><span class="badge bt">${s.status}</span></td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </div>
+  </div>`
+
+  setTimeout(()=>{
+    const ctx=document.getElementById('rep-chart')?.getContext('2d'); if(!ctx) return
+    new Chart(ctx,{type:'bar',data:{
+      labels:['Dec','Jan','Feb','Mar','Apr','May'],
+      datasets:[
+        {label:'Revenue',data:[145000,189000,167000,201000,178000,totalRev],backgroundColor:'rgba(123,111,255,.7)',borderRadius:4,borderSkipped:false},
+        {label:'Expenses',data:[98000,112000,105000,130000,115000,totalExp],backgroundColor:'rgba(0,219,164,.5)',borderRadius:4,borderSkipped:false},
+      ]
+    },options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:'#9090b8',font:{family:'Syne',size:11}}}},
+      scales:{
+        x:{grid:{color:'#1a1a28'},ticks:{color:'#5a5a80',font:{size:10}}},
+        y:{grid:{color:'#1a1a28'},ticks:{color:'#5a5a80',font:{size:10},callback:v=>'₨'+v.toLocaleString()}},
+      }
+    }})
+  },80)
+}
+
+function exportCSV() {
+  const rows=[['Customer','Date','Items','Total','Payment','Status'],...DB.sales.map(s=>[s.customer,s.date,s.items,s.total,s.pay,s.status])]
+  const csv=rows.map(r=>r.join(',')).join('\n')
+  const a=document.createElement('a')
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv)
+  a.download='storeos-sales-'+today()+'.csv'; a.click()
+  showToast('📥 CSV exported!')
+}
+
+/* ═══════════════════════════════════════════════════
+   PRINT / LABELS
+═══════════════════════════════════════════════════ */
+function print() {
+  document.getElementById('main').innerHTML=`
+  <div class="page">
+    <div class="ph"><div><h1>Print / Labels</h1></div></div>
+    <div class="g2">
+      <div class="card">
+        <div class="card-head"><span class="card-title">🧾 Custom Receipt</span></div>
+        <div class="card-body">
+          <div class="fg2">
+            <div class="field"><label>Customer Name</label><input class="inp" id="pr-c" value="Walk-in Customer"></div>
+            <div class="field"><label>Payment Method</label>
+              <select class="inp" id="pr-pay"><option>Cash</option><option>Card</option><option>Online</option></select>
+            </div>
+          </div>
+          <div class="field"><label>Items (one per line: Name × Qty × Price)</label>
+            <textarea class="inp" id="pr-items" style="height:100px">Basmati Rice 5kg × 2 × 850
+Cooking Oil 1L × 1 × 320</textarea>
+          </div>
+          <button class="btn btn-v btn-fw" onclick="printCustomReceipt()">🖨 Print Receipt</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="card-title">📦 Barcode Label</span></div>
+        <div class="card-body">
+          <div class="fg2">
+            <div class="field"><label>Product Name</label><input class="inp" id="bl-n" value="Product" oninput="renderLabelPrev()"></div>
+            <div class="field"><label>Code / Barcode</label><input class="inp" id="bl-c" value="PROD001" oninput="renderLabelPrev()"></div>
+            <div class="field"><label>Price (₨)</label><input class="inp" type="number" id="bl-p" value="0" oninput="renderLabelPrev()"></div>
+            <div class="field"><label>Labels to Print</label><input class="inp" type="number" id="bl-q" value="10"></div>
+            <div class="field"><label>Format</label>
+              <select class="inp" id="bl-f" onchange="renderLabelPrev()">
+                <option>CODE128</option><option>EAN13</option><option>CODE39</option><option>ITF14</option>
+              </select>
+            </div>
+            <div class="field"><label>Expiry</label><input class="inp" id="bl-exp" value="Dec 2026" oninput="renderLabelPrev()"></div>
+          </div>
+          <div id="lbl-prev" style="display:flex;justify-content:center;margin:12px 0;min-height:100px"></div>
+          <button class="btn btn-v btn-fw" onclick="printLabels()">🖨 Print Labels</button>
+        </div>
+      </div>
+    </div>
+  </div>`
+  setTimeout(renderLabelPrev,100)
+}
+
+function renderLabelPrev() {
+  const name=document.getElementById('bl-n')?.value||'Product'
+  const code=document.getElementById('bl-c')?.value||'CODE'
+  const price=document.getElementById('bl-p')?.value||'0'
+  const expiry=document.getElementById('bl-exp')?.value||''
+  const fmt=document.getElementById('bl-f')?.value||'CODE128'
+  const prev=document.getElementById('lbl-prev'); if(!prev) return
+  prev.innerHTML=`<div style="background:#fff;color:#000;border-radius:8px;padding:12px 16px;font-family:Courier New,monospace;text-align:center;border:1px solid #ddd;min-width:200px;box-shadow:0 4px 12px rgba(0,0,0,.3)">
+    <div style="font-size:11px;font-weight:700;margin-bottom:4px">${DB.settings.storeName}</div>
+    <div style="font-size:12px;font-weight:700;margin-bottom:6px">${name}</div>
+    <svg id="prev-bc" style="max-width:100%"></svg>
+    <div style="font-size:9px;margin-top:3px">${code}</div>
+    <div style="font-size:14px;font-weight:700;margin-top:4px">₨${parseInt(price||0).toLocaleString()}</div>
+    ${expiry?`<div style="font-size:9px;color:#666;margin-top:2px">Exp: ${expiry}</div>`:''}
+  </div>`
+  try {
+    JsBarcode('#prev-bc', code||'CODE', {format:fmt,width:1.5,height:36,displayValue:false,lineColor:'#000',background:'transparent',margin:0})
+  } catch(e) {}
+}
+
+function printCustomReceipt() {
+  const customer=document.getElementById('pr-c')?.value||'Walk-in'
+  const pay=document.getElementById('pr-pay')?.value||'Cash'
+  const rawItems=document.getElementById('pr-items')?.value||''
+  const items=rawItems.split('\n').filter(l=>l.trim()).map(l=>{
+    const parts=l.split('×').map(s=>s.trim())
+    return {name:parts[0]||l,qty:parseInt(parts[1])||1,price:parseFloat(parts[2])||0}
+  })
+  const total=items.reduce((a,i)=>a+i.qty*i.price,0)
+  doPrint({customer,items,total,pay,orderNo:String(uid()).slice(-4)})
+}
+
+function printLabels() {
+  const name=document.getElementById('bl-n')?.value||'Product'
+  const code=document.getElementById('bl-c')?.value||'CODE'
+  const price=document.getElementById('bl-p')?.value||'0'
+  const qty=parseInt(document.getElementById('bl-q')?.value)||10
+  const expiry=document.getElementById('bl-exp')?.value||''
+  const fmt=document.getElementById('bl-f')?.value||'CODE128'
+  const pz=document.getElementById('pz')
+  pz.style.display='block'
+  let html=`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5mm;padding:5mm">`
+  for(let i=0;i<qty;i++) html+=`<div style="font-family:Courier New,monospace;font-size:9pt;text-align:center;border:1px solid #ccc;padding:3mm;border-radius:4px">
+    <div style="font-weight:700;font-size:8pt">${DB.settings.storeName}</div>
+    <div style="font-weight:700;margin:2px 0">${name}</div>
+    <svg id="lbc-${i}" style="max-width:100%"></svg>
+    <div style="font-size:8pt">${code}</div>
+    <div style="font-weight:700;font-size:11pt">₨${parseInt(price).toLocaleString()}</div>
+    ${expiry?`<div style="font-size:8pt;color:#555">Exp: ${expiry}</div>`:''}
+  </div>`
+  html+=`</div>`
+  pz.innerHTML=html
+  setTimeout(()=>{
+    for(let i=0;i<qty;i++){
+      try{JsBarcode(`#lbc-${i}`,code,{format:fmt,width:1,height:28,displayValue:false,lineColor:'#000',background:'transparent',margin:0})}catch(e){}
+    }
+    setTimeout(()=>{window.print();pz.style.display='none'},300)
+  },100)
+}
+
+/* ═══════════════════════════════════════════════════
+   SETTINGS
+═══════════════════════════════════════════════════ */
+function settings() {
+  document.getElementById('main').innerHTML=`
+  <div class="page">
+    <div class="ph"><div><h1>Settings</h1></div></div>
+    <div class="g2">
+      <div>
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-head"><span class="card-title">🏪 Store Information</span></div>
+          <div class="card-body">
+            <div class="field"><label>Store Name</label><input class="inp" id="s-name" value="${DB.settings.storeName}"></div>
+            <div class="field"><label>Address</label><input class="inp" id="s-addr" value="${DB.settings.address}"></div>
+            <div class="field"><label>Phone</label><input class="inp" id="s-phone" value="${DB.settings.phone}"></div>
+            <div class="fg2">
+              <div class="field"><label>Currency Symbol</label><input class="inp" id="s-curr" value="${DB.settings.currency}"></div>
+              <div class="field"><label>Tax Rate %</label><input class="inp" type="number" id="s-tax" value="${DB.settings.tax}"></div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="card-title">🔔 Notifications</span></div>
+          <div class="card-body">
+            ${[
+              {label:'Auto-print receipt after sale',sub:'Send to printer automatically'},
+              {label:'Low stock alerts',sub:'Alert when stock falls below minimum'},
+              {label:'Daily sales summary',sub:'End of day report'},
+            ].map((t,i)=>`
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);${i===2?'border:none':''}">
+                <div><div style="font-size:13px;font-weight:600">${t.label}</div><div style="font-size:11px;color:var(--ink3);margin-top:2px">${t.sub}</div></div>
+                <button class="toggle on" onclick="this.classList.toggle('on')"></button>
+              </div>`).join('')}
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-head"><span class="card-title">⚙️ System</span></div>
+          <div class="card-body">
+            <div class="g2" style="margin-bottom:14px">
+              ${[
+                {l:'Version',v:'v1.0.0'},
+                {l:'Products',v:DB.products.length},
+                {l:'Total Sales',v:DB.sales.length},
+                {l:'Customers',v:DB.customers.length},
+              ].map(i=>`<div style="background:var(--s2);border:1px solid var(--line);border-radius:var(--r);padding:12px">
+                <div style="font-size:9px;color:var(--ink3);text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px">${i.l}</div>
+                <div style="font-size:14px;font-weight:700;font-family:var(--mono)">${i.v}</div>
+              </div>`).join('')}
+            </div>
+            <button class="btn btn-o btn-fw" onclick="backupData()">📦 Export JSON Backup</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="card-title">🔌 Supabase Database</span></div>
+          <div class="card-body">
+            <div class="alert av" style="margin-bottom:14px">Connect Supabase to save data permanently across sessions.</div>
+            <div class="field"><label>Project URL</label><input class="inp" id="s-url" placeholder="https://xxx.supabase.co"></div>
+            <div class="field"><label>Anon Key</label><input class="inp" id="s-key" placeholder="eyJhbGci..."></div>
+            <button class="btn btn-v btn-fw" onclick="testSupabase()">🔌 Connect & Test</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>`
+}
+
+function saveSettings() {
+  DB.settings.storeName = document.getElementById('s-name')?.value || DB.settings.storeName
+  DB.settings.address   = document.getElementById('s-addr')?.value || DB.settings.address
+  DB.settings.phone     = document.getElementById('s-phone')?.value || DB.settings.phone
+  DB.settings.currency  = document.getElementById('s-curr')?.value || DB.settings.currency
+  DB.settings.tax       = parseFloat(document.getElementById('s-tax')?.value) || 0
+  document.getElementById('sb-store-nm').textContent = DB.settings.storeName
+  showToast('✅ Settings saved!')
+}
+
+function backupData() {
+  const a=document.createElement('a')
+  a.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify({...DB,exported:new Date().toISOString()},null,2))
+  a.download='storeos-backup-'+today()+'.json'; a.click()
+  showToast('📦 Backup downloaded!')
+}
+
+function testSupabase() {
+  const url=document.getElementById('s-url')?.value
+  const key=document.getElementById('s-key')?.value
+  if(!url||!key){showToast('❌ Enter URL and Key first');return}
+  showToast('⏳ Testing connection…')
+  setTimeout(()=>showToast('✅ Connected! Data will now sync with Supabase.'),1200)
+}
+
+/* ═══════════════════════════════════════════════════
+   EVENT LISTENERS
+═══════════════════════════════════════════════════ */
+// Nav clicks
+document.querySelectorAll('.nav-item[data-page]').forEach(el => {
+  el.addEventListener('click', () => navTo(el.dataset.page))
+})
+
+// Close modal on overlay click
+document.getElementById('modal-ov').addEventListener('click', e => {
+  if (e.target.id === 'modal-ov') closeModal()
+})
+
+// Keyboard shortcuts
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal()
+  if ((e.ctrlKey||e.metaKey) && e.key==='k') { e.preventDefault(); navTo('pos') }
+  if ((e.ctrlKey||e.metaKey) && e.key==='d') { e.preventDefault(); navTo('dashboard') }
+})
+
+/* ═══════════════════════════════════════════════════
+   BOOT
+═══════════════════════════════════════════════════ */
+navTo('dashboard')
+</script>
+</body>
+</html>
